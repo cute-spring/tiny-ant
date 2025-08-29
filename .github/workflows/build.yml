@@ -1,0 +1,71 @@
+name: Build Hello App
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest, ubuntu-latest]
+        python-version: ['3.9', '3.10', '3.11']
+        exclude:
+          # Reduce build matrix to save resources
+          - os: macos-latest
+            python-version: '3.9'
+          - os: ubuntu-latest
+            python-version: '3.9'
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Set up Python ${{ matrix.python-version }}
+      uses: actions/setup-python@v4
+      with:
+        python-version: ${{ matrix.python-version }}
+    
+    - name: Install dependencies
+      run: |
+        python -m pip install --upgrade pip
+        pip install -r requirements.txt
+    
+    - name: Build with PyInstaller (Windows)
+      if: runner.os == 'Windows'
+      run: |
+        pyinstaller --onefile --windowed --name=HelloApp-Windows hello_app.py
+    
+    - name: Build with PyInstaller (macOS)
+      if: runner.os == 'macOS'
+      run: |
+        pyinstaller --onefile --windowed --name=HelloApp-macOS hello_app.py
+    
+    - name: Build with PyInstaller (Linux)
+      if: runner.os == 'Linux'
+      run: |
+        pyinstaller --onefile --windowed --name=HelloApp-Linux hello_app.py
+    
+    - name: Upload Windows Executable
+      if: runner.os == 'Windows'
+      uses: actions/upload-artifact@v3
+      with:
+        name: HelloApp-Windows-py${{ matrix.python-version }}
+        path: dist/HelloApp-Windows.exe
+    
+    - name: Upload macOS Executable
+      if: runner.os == 'macOS'
+      uses: actions/upload-artifact@v3
+      with:
+        name: HelloApp-macOS-py${{ matrix.python-version }}
+        path: dist/HelloApp-macOS
+    
+    - name: Upload Linux Executable
+      if: runner.os == 'Linux'
+      uses: actions/upload-artifact@v3
+      with:
+        name: HelloApp-Linux-py${{ matrix.python-version }}
+        path: dist/HelloApp-Linux
